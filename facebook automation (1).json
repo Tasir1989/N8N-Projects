@@ -1,0 +1,464 @@
+{
+  "name": "facebook automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v23.0",
+        "node": "725282337335253",
+        "edge": " photos",
+        "sendBinaryData": true,
+        "binaryPropertyName": "data",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "caption",
+                "value": "={{ $('caption').item.json.content.parts[0].text }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -224
+      ],
+      "id": "63380452-af60-4aa9-b874-6f99afa50c88",
+      "name": "Facebook Graph API",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "HviSq1C3KVuIkMVe",
+          "name": "Facebook Graph account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.0-flash-preview-image-generation",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.0-flash-preview-image-generation"
+        },
+        "prompt": "={{ $('Prompt Generation').item.json.candidates[0].content.parts[0].text }}",
+        "options": {
+          "sampleCount": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        16,
+        -224
+      ],
+      "id": "0d7c5a05-d279-458f-b6a3-f839c364a8e5",
+      "name": "img",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HHNCYgKhaqYDUkLQ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=The user has provided an idea for an image.\n\nUser idea: \"{{$json[\"user_input\"]}}\"\n\nYour task:\n1. Understand what the user wants to visualize.\n2. Expand it into one rich, descriptive prompt for an image generation model.\n3. Include scene, subject, environment, lighting, style, and composition.\n4. Output only valid JSON as described in the system instruction.\n\n"
+            },
+            {
+              "content": "You are an expert image prompt engineer. Your task is to turn any short user idea into a clear, detailed prompt suitable for an AI image generation model.\n\nAlways output only a valid JSON object with these fields:\n- \"title\": short descriptive title (5–8 words)\n- \"prompt\": detailed image description (2–4 sentences)\n- \"style\": concise style (e.g. \"cinematic\", \"digital painting\", \"photorealistic\")\n- \"aspect_ratio\": one of [\"16:9\",\"3:2\",\"1:1\",\"4:5\",\"9:16\"]\n- \"guidance\": generation parameters suggestion, e.g. \"steps:30, cfg:7.5, sampler:EulerA, seed:random\"\n- \"negative_prompt\": unwanted elements (e.g. \"text, watermark, blur, low_quality\")\n\nIf input is unsafe or explicit, return:\n{\"error\":\"refused\",\"message\":\"Cannot generate that content. Suggested safe alternative: ...\"}\n\nOutput ONLY valid JSON, no explanations, no markdown, no extra text.\nCRITICAL: Do not include any explanations or formatting. Output must start with { and end with } so it is valid JSON.\n",
+              "role": "model"
+            }
+          ]
+        },
+        "simplify": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -608,
+        -224
+      ],
+      "id": "a36cae65-b19f-475a-ac6c-e34e783ac611",
+      "name": "Prompt Generation",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HHNCYgKhaqYDUkLQ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v23.0/oauth/access_token",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "fb_exchange_token"
+            },
+            {
+              "name": "client_id",
+              "value": "4113844858929017"
+            },
+            {
+              "name": "client_secret",
+              "value": "b73e9c3ed8ac95c16cddd86c1031aba6"
+            },
+            {
+              "name": "fb_exchange_token",
+              "value": "EAA6dhSV6P3kBP8SEQkr78Ln0qHw6rSLB3ZB8qkLRLvuE0YE0pZCA6adUGZAZASEAYxIZBjZCDedp324wHSIsaeiEAe53iTHtPWo9WN4wyIwkTSO9Jwfdl8n1mL1Uuvt6WN1ZAF9quxqeJgOQfuBRZCFwpa45bEr8nG0lp2LwERDk5WqNZA4HyJGNZCDbB7ZBmluis8xLDDrAheRO19IW0vU7xbR5TpJEBSlFn30opcV0oqvD92ZCI0RjSdJzGljMD8qG7QZDZD"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -1072,
+        -480
+      ],
+      "id": "92b20409-565f-43af-9dbe-27a159dc1066",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U",
+          "mode": "list",
+          "cachedResultName": "facebook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U/edit#gid=0"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -848,
+        -480
+      ],
+      "id": "0c088ab6-47b8-40a7-a56c-5a7170dc0b72",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "PyWaQowFHxt5BSNL",
+          "name": "Google Sheets Trigger account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Generat a short caption and related virak hashtags for the mention prompts. dont write here is the....\n{{ $json.candidates[0].content.parts[0].text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        -224
+      ],
+      "id": "3f1a8702-a020-4df2-91bd-fc47f233bbe7",
+      "name": "caption",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HHNCYgKhaqYDUkLQ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U",
+          "mode": "list",
+          "cachedResultName": "facebook",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1DE6uFZTx1ma4za-w3Zb6a4BV2IH7kt0sKKCoDaTww6U/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": 0,
+            "Readiness": "Ready",
+            "Staus": "Posted"
+          },
+          "matchingColumns": [
+            "Readiness"
+          ],
+          "schema": [
+            {
+              "id": "sr.#",
+              "displayName": "sr.#",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Item",
+              "displayName": "Item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Readiness",
+              "displayName": "Readiness",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Staus",
+              "displayName": "Staus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        400,
+        -224
+      ],
+      "id": "7087b7f2-9618-4024-be8b-0066e1c5fdbf",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6K3MzknIgHghzXIA",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "51fe9bea-918d-46ac-b04f-41d7a69d81de",
+              "leftValue": "={{ $json.Staus }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -528,
+        -480
+      ],
+      "id": "32f71ee5-a956-415f-b7d4-ca636578c4dd",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2ace1c43-9ff6-4461-ab62-f0888cc68d8d",
+              "name": "user_input",
+              "value": "={{ $json.Item }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -336,
+        -480
+      ],
+      "id": "183f2ddc-389f-44e4-b91c-ed69e0d466f5",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "img": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prompt Generation": {
+      "main": [
+        [
+          {
+            "node": "caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "caption": {
+      "main": [
+        [
+          {
+            "node": "img",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Graph API": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Prompt Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "9dc20b2c-6dfa-4044-a9d0-466b0bbccc06",
+  "meta": {
+    "templateId": "self-building-ai-agent",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7ef7a2d94f3b1d5df70fadbb53fffb4e8d91c3173a24b1f63394e0ea41f95a23"
+  },
+  "id": "xusZCLWP0F2ZjGJG",
+  "tags": []
+}
